@@ -1,26 +1,60 @@
-# Use a slim official Python image
-FROM python:3.10-slim
+# Use a Python image with uv pre-installed
+FROM ghcr.io/astral-sh/uv:python3.12-trixie-slim
 
-# Prevent Python from writing .pyc files and enable stdout/stderr flushing
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
+# Setup a non-root user
+RUN groupadd --system --gid 999 nonroot \
+ && useradd --system --gid 999 --uid 999 --create-home nonroot
 
+# Install the project into `/app`
 WORKDIR /app
 
-# Install system deps (if needed) and Python deps
-COPY requirements.txt .
-RUN apt-get update \
- && apt-get install -y --no-install-recommends gcc libc-dev \
- && pip install --no-cache-dir -r requirements.txt \
- && apt-get remove -y gcc libc-dev \
- && apt-get autoremove -y \
- && rm -rf /var/lib/apt/lists/*
+# Keeps Python from buffering stdout and stderr to avoid situations where
+# the application crashes without emitting any logs due to buffering.
+ENV PYTHONUNBUFFERED=1
 
-# Copy app code and model file(s)
-COPY . .
+# Enable bytecode compilation
+ENV UV_COMPILE_BYTECODE=1
+
+# Copy from the cache instead of linking since it's a mounted volume
+ENV UV_LINK_MODE=copy
+
+# Omit development dependencies
+ENV UV_NO_DEV=1
+
+# FORCE UV TO USE SYSTEM PYTHON (Fixes the missing encodings error)
+ENV UV_PYTHON_PREFERENCE=only-system
+ENV UV_PYTHON=/usr/local/bin/python3
+
+# Ensure installed tools can be executed out of the box
+ENV UV_TOOL_BIN_DIR=/usr/local/bin
+
+# Install the project's dependencies using the lockfile and settings
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    uv sync --locked --no-install-project
+
+# Then, add the rest of the project source code and install it
+# Installing separately from its dependencies allows optimal layer caching
+COPY . /app
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked
+
+# Place executables in the environment at the front of the path
+ENV PATH="/app/.venv/bin:$PATH"
+
+# Reset the entrypoint, don't invoke `uv`
+ENTRYPOINT []
 
 # Train the Model
-RUN python3 model/train.py
+RUN uv run model/train.py
+
+# Change ownership of the app directory before switching user
+RUN chown -R nonroot:nonroot /app
+
+# Use the non-root user to run our application
+USER nonroot
+
 
 # Expose the port your app runs on
 EXPOSE 6000

@@ -1,0 +1,7 @@
+*.md
+*.yaml
+.venv
+.gitignore
+model/artifacts/**
+Dockerfile
+*manifests/**
