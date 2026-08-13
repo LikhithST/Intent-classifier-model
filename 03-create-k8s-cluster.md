@@ -37,6 +37,12 @@ If needed, update kubeconfig manually:
 
     aws eks update-kubeconfig --region eu-central-1 --name my-cluster
 
+Verify the current context to ensure `kubectl` is pointing to the new cluster:
+
+    kubectl config current-context
+
+It should output the context name, which is typically the ARN of your new EKS cluster.
+
 Verify nodes:
 
     kubectl get nodes
@@ -55,6 +61,10 @@ Describe cluster:
     aws eks describe-cluster --name my-cluster --region eu-central-1
 
 ---
+
+## Resource deployment
+
+[Resource creation guide](./resource-creation-README.md)    
 
 ## 5. Delete the Cluster (Cleanup)
 
