@@ -14,7 +14,7 @@ You should have these installed and configured:
 
     eksctl create cluster \
       --name my-cluster \
-      --region us-east-1 \
+      --region eu-central-1 \
       --version 1.32 \
       --nodegroup-name standard-workers \
       --node-type t3.medium \
@@ -35,7 +35,7 @@ This command automatically creates:
 
 If needed, update kubeconfig manually:
 
-    aws eks update-kubeconfig --region us-east-1 --name my-cluster
+    aws eks update-kubeconfig --region eu-central-1 --name my-cluster
 
 Verify nodes:
 
@@ -52,13 +52,13 @@ List clusters:
 
 Describe cluster:
 
-    aws eks describe-cluster --name my-cluster --region us-east-1
+    aws eks describe-cluster --name my-cluster --region eu-central-1
 
 ---
 
 ## 5. Delete the Cluster (Cleanup)
 
-    eksctl delete cluster --name my-cluster --region us-east-1
+    eksctl delete cluster --name my-cluster --region eu-central-1
 
 This removes the control plane and node group to avoid unwanted AWS charges.
 
